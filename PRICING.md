@@ -23,8 +23,8 @@
 
 | 版本 | 价格 | 状态 |
 |---|---:|---|
-| 免费版 | ¥0 | WorkBuddy 审核中 |
-| 付费版 | **¥9 一次性买断**（计划） | 等审核通过 + 收入变现开通后上架 |
+| 免费版 | ¥0 | 已公开发布（WorkBuddy） |
+| 付费版 | **¥9 一次性买断**（计划） | 等开通收款账户 + 微信签约后设置 |
 
 - 购买方式：在 **WorkBuddy 技能市场**搜索「脱敏小盾」，点安装/购买。
 - 退款按 WorkBuddy 平台规则（7 天无理由退款）。
@@ -36,6 +36,7 @@
 
 ## 现状（2026-12-19）
 
-- WorkBuddy 技能 ID：`os_f04c792bc34f19da`，状态：**审核中**（预计 7 个工作日内）
+- WorkBuddy 技能 ID：`os_f04c792bc34f19da`，状态：**已发布 · 公开 · v1.1.0**
 - GitHub：https://github.com/Brady299/qingxiao-pii-shield
+- WorkBuddy 公开页：https://www.workbuddy.cn/share/asset?shareCode=t3XVQK8dShe3dcT9I97rox&sig=OGnhf84zCmxFhhT4
 - 本地进度站：http://127.0.0.1:8896/
