@@ -42,44 +42,34 @@ KIND_LABEL = {
 
 # ---------- 识别规则 ----------
 
-CN_ID_RE = re.compile(
-    r"(?<![0-9A-Za-z])([1-9]\d{5}(?:18|19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[0-9Xx])(?![0-9A-Za-z])"
-)
+ID_RE = re.compile(r"(?<![0-9A-Za-z])(?:\d{17}[0-9Xx]|[1-9]\d{14})(?![0-9A-Za-z])")
 PHONE_RE = re.compile(r"(?<![0-9])(?:(?:\+?86)[ -]?)?(1[3-9]\d{9})(?![0-9])")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 BANK_RE = re.compile(r"(?<![0-9])(?:\d[ -]?){15,18}\d(?![0-9])")
 
-# 文本里“联系人：张三”这类带标签的中文名（姓名列由表头处理）。
+# 带标签的中文名：“联系人：张三”“姓名 张三”
 NAME_CONTEXT_RE = re.compile(
-    r"(?P<label>姓名|联系人|收件人|收货人|负责人|法人|申请人|户名)(?P<sep>\s*[:：]\s*)(?P<name>[\u4e00-\u9fff·]{2,4})(?![\u4e00-\u9fff])"
+    r"(?P<label>姓名|名字|联系人|收件人|收货人|负责人|法人|申请人|被保险人|投保人|报案人|客户|员工|患者|户名)"
+    r"(?P<sep>\s*[:：]\s*|\s+)"
+    r"(?P<name>[\u4e00-\u9fff·]{2,4})(?![\u4e00-\u9fff])"
 )
 
-_ID_WEIGHTS = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
-_ID_CHECK = "10X98765432"
+# 中文姓名启发式：常见姓 + 常见名字用字。无标签的文本也尽量遮（宁可多遮）。
+SURNAMES = set("赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜戚谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳鲍史唐费廉岑薛雷贺倪汤滕殷罗毕郝邬安常乐于时傅皮卞齐康伍余元卜顾孟平黄和穆萧尹姚邵湛汪祁毛禹狄米贝明臧计伏成戴谈宋茅庞熊纪舒屈项祝董梁杜阮蓝闵席季麻强贾路娄危江童颜郭梅盛林刁钟徐邱骆高夏蔡田樊胡凌霍虞万支柯昝管卢莫经房裘缪干解应宗丁宣邓郁单杭洪包诸左石崔吉钮龚程嵇邢滑裴陆荣翁荀羊惠甄曲家封芮羿储靳汲松井段富巫乌焦巴弓牧山谷车侯宓蓬全郗班仰秋仲伊宫宁仇栾暴甘厉戎祖武符刘景詹束龙叶幸司韶郜黎蓟薄印宿白怀蒲邰从鄂索咸籍赖卓蔺屠蒙池乔阴胥能苍双闻莘党翟谭贡劳逄姬申扶堵冉宰郦雍璩桑桂濮牛寿通边扈燕冀郏浦尚农温别庄晏柴瞿阎充慕连茹习宦艾鱼容向古易慎戈廖庾终暨居衡步都耿满弘匡国文寇广禄阙东欧殳沃利蔚越隆师巩聂晁勾敖融冷訾辛阚那简饶空曾毋沙乜养鞠须丰巢关蒯相查后荆红游竺权逯盖益桓公")
+COMPOUND_SURNAMES = ("欧阳", "上官", "司马", "诸葛", "东方", "皇甫", "尉迟", "公孙", "慕容", "令狐", "宇文", "司徒", "夏侯", "轩辕", "独孤", "南宫", "闻人")
+GIVEN_CHARS = set("伟娜强敏静丽芳军磊洋勇艳杰娟涛明超秀霞平刚桂英玉兰萍红梅燕华建国文志晓小婷婷雪琳峰辉光鹏飞龙鑫宇浩天轩子涵紫萱欣怡梓妍可馨雨桐思远嘉豪俊致远墨博雅琪婉梦诗佳彤若曦晨梓俊熙泽皓宇航欣妍琪一鸣家海春光永德立新生华成荣胜东宁红梅建平丽莉敏鑫婷丹丹丽丽伟伟敏敏建华建新志强志明志刚志勇志伟志恒建军建明新民新华国强国平建国志国志强志远志超玉强国栋国华建文建荣德明德海德胜家栋立新立国永立永明永生永华")
+NAME_STOPWORDS = set("时间 方式 方法 方向 方面 公司 服务 相关 客户 资料 问题 需要 可以 这个 那个 已经 进行 开始 通过 通知 说明 情况 内容 电话 地址 手机 身份 银行 邮箱 生日 姓名 本人 我们 他们 她们 大家 上述 如下 以上 以下 其中 其他 因为 所以 但是 如果 或者 并且 及时 到场 前往 办理 提交 材料 证明 说明 申请 理赔 案件 事故 损失 金额 日期 编号 信息 时间 地点 公司 部门 经理 主任 老师 先生 女士 小姐 处理 结果 项目 业务 保险 报案 就医 住院 门诊 医院 医生 病历 诊断 发票 费用 清单 收款 支付 转账 账户 账号".split())
 
+_SURNAME_ALT = "|".join(COMPOUND_SURNAMES) + "|[" + "".join(sorted(SURNAMES)) + "]"
+NAME_GUESS_RE = re.compile(r"(?:%s)[%s]{1,2}" % (_SURNAME_ALT, "".join(sorted(GIVEN_CHARS))))
+CONTACT_ROLE_RE = re.compile(r"(?:公司|单位)?(?:前台|客服|行政|人事|财务|保安|门卫|司机)")
 
-def valid_cn_id(value: str) -> bool:
-    value = value.strip().upper()
-    if len(value) != 18 or not value[:17].isdigit() or value[17] not in "0123456789X":
-        return False
-    total = sum(int(d) * w for d, w in zip(value[:17], _ID_WEIGHTS))
-    return _ID_CHECK[total % 11] == value[17]
-
-
-def luhn_digits(digits: str) -> bool:
-    if not digits.isdigit() or not (16 <= len(digits) <= 19):
-        return False
-    total = 0
-    parity = len(digits) % 2
-    for i, ch in enumerate(digits):
-        n = int(ch)
-        if i % 2 == parity:
-            n *= 2
-            if n > 9:
-                n -= 9
-        total += n
-    return total % 10 == 0
-
+# 地址：带标签（“住址：望京SOHO”）或含地址关键词的片段
+ADDRESS_LABEL_RE = re.compile(
+    r"(?P<label>地址|住址|家庭住址|通讯地址|联系地址|收货地址|住所|现住址|居住地)(?P<sep>[：:\s]+)(?P<val>[^\n，,。；;！!？?]{2,120})"
+)
+ADDRESS_HINT_RE = re.compile(r"[省市区县镇乡村路街巷弄]|大道|小区|大厦|广场|花园|公寓|园区|号楼|号院|单元")
+_CLAUSE_RE = re.compile(r"[^\n，。；;、！!？?]+")
 
 # Header -> kind. Earlier entries win.
 HEADER_PATTERNS = [
@@ -155,35 +145,47 @@ class Masker:
         if not text:
             return text
         candidates = []
-        for kind, rx, validator in (
-            ("id", CN_ID_RE, valid_cn_id),
-            ("phone", PHONE_RE, None),
-            ("email", EMAIL_RE, None),
-            ("bank", BANK_RE, None),
-        ):
+        for kind, rx in (("id", ID_RE), ("phone", PHONE_RE), ("email", EMAIL_RE), ("bank", BANK_RE)):
             for m in rx.finditer(text):
-                raw = m.group(0)
-                if kind == "bank" and not luhn_digits(re.sub(r"\D", "", raw)):
-                    continue
-                if validator is not None and not validator(raw):
-                    continue
-                candidates.append((m.start(), m.end(), kind, raw))
+                candidates.append((m.start(), m.end(), kind, m.group(0)))
+
+        # 地址：整段疑似地址 / “住址：...”后面的值
+        for m in _CLAUSE_RE.finditer(text):
+            seg = m.group(0)
+            if 6 <= len(seg) <= 120 and ADDRESS_HINT_RE.search(seg) and (re.search(r"\d", seg) or len(ADDRESS_HINT_RE.findall(seg)) >= 2):
+                candidates.append((m.start(), m.end(), "address", seg))
+        for m in ADDRESS_LABEL_RE.finditer(text):
+            val = m.group("val").strip()
+            if len(val) >= 2:
+                candidates.append((m.start("val"), m.end("val"), "address", val))
+
+        # 姓名：启发式（无标签也可命中）+ “公司前台”等联系角色
+        for m in NAME_GUESS_RE.finditer(text):
+            cand = m.group(0)
+            if cand in NAME_STOPWORDS:
+                continue
+            candidates.append((m.start(), m.end(), "name", cand))
+        for m in CONTACT_ROLE_RE.finditer(text):
+            candidates.append((m.start(), m.end(), "name", m.group(0)))
+
         if not candidates:
             return text
 
-        candidates.sort(key=lambda x: (x[0], -(x[1] - x[0])))
+        # 最长优先，避免地址里的姓名片段抢先把它切碎
+        candidates.sort(key=lambda x: (-(x[1] - x[0]), x[0]))
         chosen = []
-        last_end = -1
-        for start, end, kind, raw in candidates:
-            if start < last_end:
-                continue
-            chosen.append((start, end, kind, raw))
-            last_end = end
+        occupied = []
+        for c in candidates:
+            if all(c[1] <= a or c[0] >= b for a, b in occupied):
+                chosen.append(c)
+                occupied.append((c[0], c[1]))
+        chosen.sort(key=lambda x: x[0])
 
         for start, end, kind, raw in reversed(chosen):
             token = self.token_for(kind, raw)
             text = text[:start] + token + text[end:]
 
+        # 兜底：上面启发式没抓到的带标签姓名
         def _name(m):
             return m.group("label") + m.group("sep") + self.token_for("name", m.group("name"))
 
@@ -196,7 +198,9 @@ class Masker:
 # ---------- 读文件 ----------
 
 def decode_bytes(data: bytes) -> tuple[str, str]:
-    for enc in ("utf-8-sig", "gb18030", "utf-16"):
+    if data.startswith(b"\xef\xbb\xbf"):
+        return data[3:].decode("utf-8"), "utf-8-sig"
+    for enc in ("utf-8", "gb18030", "utf-16"):
         try:
             return data.decode(enc), enc
         except UnicodeDecodeError:
@@ -211,7 +215,7 @@ def read_text(path: Path) -> str:
 # ---------- 各格式处理 ----------
 
 def mask_csv(src: Path, dst: Path, masker: Masker, extra_columns: set[str], tsv: bool = False):
-    text = read_text(src)
+    text, enc = decode_bytes(src.read_bytes())
     if tsv:
         delim = "\t"
     else:
@@ -240,10 +244,11 @@ def mask_csv(src: Path, dst: Path, masker: Masker, extra_columns: set[str], tsv:
                 new.append(masker.mask_text(cell))
         out_rows.append(new)
 
+    nl = "\r\n" if "\r\n" in text else "\n"
     buf = io.StringIO(newline="")
-    w = csv.writer(buf, delimiter=delim, lineterminator="\n")
+    w = csv.writer(buf, delimiter=delim, lineterminator=nl)
     w.writerows(out_rows)
-    dst.write_text(buf.getvalue(), encoding="utf-8")
+    dst.write_bytes(buf.getvalue().encode(enc))
 
 
 def mask_xlsx(src: Path, dst: Path, masker: Masker, extra_columns: set[str]):
@@ -326,9 +331,9 @@ def mask_office_zip(src: Path, dst: Path, masker: Masker, tag: str):
 
 
 def mask_plain(src: Path, dst: Path, masker: Masker):
-    text = read_text(src)
+    text, enc = decode_bytes(src.read_bytes())
     new = masker.mask_text(text)
-    dst.write_text(new, encoding="utf-8")
+    dst.write_bytes(new.encode(enc))
 
 
 # ---------- 遍历 / 调度 ----------
@@ -370,33 +375,65 @@ def process_one(src: Path, dst: Path, masker: Masker, extra_columns: set[str]) -
     return True
 
 
-def write_report(path: Path, per_file: dict, start: str, output_dir: Path, total: dict):
+KIND_ORDER = ["phone", "id", "bank", "email", "name", "address"]
+
+
+def write_report(path: Path, per_file: dict, start: str, output_dir: Path, total: dict, mapping_path=None):
     lines = ["# 脱敏报告", "", f"- 时间：{start}", f"- 输出目录：`{output_dir}`", ""]
     lines.append("## 各类敏感信息被替换的次数")
     lines.append("")
-    if total:
-        for k, v in sorted(total.items(), key=lambda x: -x[1]):
+    missing = []
+    for k in KIND_ORDER:
+        v = total.get(k, 0)
+        lines.append(f"- {KIND_LABEL[k]}：{v} 处")
+        if v == 0:
+            missing.append(KIND_LABEL[k])
+    for k, v in total.items():
+        if k not in KIND_ORDER:
             lines.append(f"- {KIND_LABEL.get(k, k)}：{v} 处")
-    else:
-        lines.append("- 没有发现规则可识别的敏感信息（不代表原文一定安全）")
+    if missing:
+        lines.append("")
+        lines.append(f"> **注意：{'、'.join(missing)} 命中 0 处。0 只表示规则没认出来，不代表原文里没有。请对这几类做人工抽查，或补充规则 / 列名后重跑。**")
     lines += ["", "## 按文件", ""]
     for f, counts in per_file.items():
-        small = "、".join(f"{KIND_LABEL.get(k, k)} {v}" for k, v in counts.items()) or "未命中规则"
+        small = "、".join(f"{KIND_LABEL.get(k, k)} {v}" for k, v in counts.items() if v) or "未命中规则"
         lines.append(f"- `{f}` — {small}")
     lines += [
         "",
         "## 请检查",
         "",
-        "- 自动识别只能降低风险，不能保证 100%——请打开脱敏副本抽查。",
-        "- `映射表`（如果生成了）含原文，**不要**发给 AI、不要上传；只留本地。",
-        "- 截图中、图片里的文字不处理；PDF、旧版 .xls/.doc 不直接处理（先转成 xlsx/docx）。",
-        "- 姓名、地址按表头识别；表头不标准的，用 `--extra-columns 列名1,列名2` 补。",
+        "- **身份证号和银行卡号不要求校验位有效**：15/18 位身份证号样式、16–19 位银行卡号样式的数字串都会遮掉（宁可多遮）。",
+        "- 姓名无标签时是启发式猜测，可能漏也可能过度遮盖；表格里可用 `--extra-columns 列名1,列名2` 指定整列。",
+        "- 地址：带「地址/住址」标签的值、或含省市区路号等关键词的片段会整段遮；其他可能漏。",
+        "- 自动识别只能降低风险，不能保证 100%——请打开脱敏副本，对照原文抽查未命中的类别。",
+        "- 截图中、图片里的文字不处理；PDF、旧版 .xls/.doc 不直接处理（先转 xlsx/docx）。",
+        "- 映射表含原文，**不要**发给 AI、不要上传；只留本地。",
     ]
+    if mapping_path is not None:
+        lines.append(f"- 本次映射表（在副本目录外）：`{mapping_path}`")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def print_report(total: dict):
+    print("替换的敏感信息：")
+    missing = []
+    for k in KIND_ORDER:
+        v = total.get(k, 0)
+        print(f"  {KIND_LABEL[k]}: {v} 处")
+        if v == 0:
+            missing.append(KIND_LABEL[k])
+    for k, v in total.items():
+        if k not in KIND_ORDER:
+            print(f"  {KIND_LABEL.get(k, k)}: {v} 处")
+    if missing:
+        print("  未命中（0 不代表原文没有）：" + "、".join(missing))
+
+
 def do_mask(args) -> int:
-    outdir = Path(args.output).expanduser()
+    outdir = Path(args.output).expanduser() if getattr(args, "output", None) else None
+    if not args.dry_run and outdir is None:
+        print("mask 需要 -o/--output（除非使用 --dry-run）。", file=sys.stderr)
+        return 2
     extra = {x.strip() for x in (args.extra_columns or "").split(",") if x.strip()}
     files = collect_files(args.inputs)
     if not files:
@@ -454,12 +491,15 @@ def do_mask(args) -> int:
             print(f"处理失败 {f}: {e}", file=sys.stderr)
 
     total = masker.snapshot()
-    report = outdir / "_脱敏报告.md"
-    write_report(report, per_file, start, outdir, total)
 
     mapping_path = None
     if not args.no_map and masker.token_to_raw:
-        mapping_path = outdir / "_还原映射_请勿外发.json"
+        if getattr(args, "map_out", None):
+            mapping_path = Path(args.map_out).expanduser()
+        else:
+            # 关键：不放在"要外发的副本目录"里，避免和脱敏件一起被发出去
+            mapping_path = outdir.resolve().with_name(outdir.name + ".还原映射.json")
+        mapping_path.parent.mkdir(parents=True, exist_ok=True)
         mapping_path.write_text(json.dumps({
             "tool": "pii-shield",
             "createdAt": start,
@@ -467,23 +507,17 @@ def do_mask(args) -> int:
             "tokens": masker.token_to_raw,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    report = outdir / "_脱敏报告.md"
+    write_report(report, per_file, start, outdir, total, mapping_path)
+
     print_report(total)
     print(f"\n已处理 {processed} 个文件 → {outdir}")
     print(f"报告：{report}")
     if mapping_path is not None:
-        print(f"还原映射表（含原文，勿外发）：{mapping_path}")
+        print(f"还原映射表（含原文，勿外发；在副本目录外）：{mapping_path}")
     if args.no_map:
         print("已按 --no-map 不生成还原映射表（不可还原）。")
     return 0 if processed else 1
-
-
-def print_report(total: dict):
-    print("替换的敏感信息：")
-    if not total:
-        print("  （没有命中规则；这不代表原文一定安全）")
-        return
-    for k, v in sorted(total.items(), key=lambda x: -x[1]):
-        print(f"  {KIND_LABEL.get(k, k)}: {v} 处")
 
 
 def do_restore(args) -> int:
@@ -537,8 +571,9 @@ def do_restore(args) -> int:
                             data_b = replace_text(s).encode("utf-8")
                         zout.writestr(item, data_b)
             else:
-                s = read_text(f)
-                dst.write_text(replace_text(s), encoding="utf-8")
+                raw = f.read_bytes()
+                text, enc = decode_bytes(raw)
+                dst.write_bytes(replace_text(text).encode(enc))
             processed += 1
         except Exception as e:
             print(f"还原失败 {f}: {e}", file=sys.stderr)
@@ -557,9 +592,10 @@ def main(argv=None) -> int:
 
     m = sub.add_parser("mask", help="脱敏文件/目录")
     m.add_argument("inputs", nargs="+")
-    m.add_argument("-o", "--output", required=True)
+    m.add_argument("-o", "--output", help="输出目录（--dry-run 时可省略）")
     m.add_argument("--dry-run", action="store_true")
     m.add_argument("--no-map", action="store_true")
+    m.add_argument("--map-out", help="还原映射表的路径（默认写到输出目录旁边的 <输出目录>.还原映射.json，不放进外发副本目录）")
     m.add_argument("--extra-columns", default="", help="除默认表头外，额外按整列脱敏的表头，用逗号分隔")
 
     r = sub.add_parser("restore", help="用映射表还原")
@@ -569,6 +605,8 @@ def main(argv=None) -> int:
 
     args = ap.parse_args(argv)
     if args.cmd == "mask":
+        if not args.dry_run and not args.output:
+            ap.error("mask 需要 -o/--output（除非使用 --dry-run）")
         return do_mask(args)
     return do_restore(args)
 
